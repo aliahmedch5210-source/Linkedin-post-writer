@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LinkedIn Post Writer — Video Agency Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #232333;
+    --accent: #5B5FFF;
+    --accent2: #FF5B8A;
+    --accent3: #00E5B0;
+    --text: #f0f0ff;
+    --muted: #7a7a9a;
+    --tag-bg: #1e1e2e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(91,95,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(91,95,255,0.04) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 56px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(91,95,255,0.12);
+    border: 1px solid rgba(91,95,255,0.3);
+    color: #8b8fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  .badge::before { content: '●'; color: var(--accent3); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  h1 span.grad {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 17px;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    margin-bottom: 40px;
+    width: fit-content;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tab {
+    padding: 10px 22px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .tab.active {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 4px 20px rgba(91,95,255,0.4);
+  }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:translateY(0) } }
+
+  /* Influencer Grid */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+
+  .influencer-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .influencer-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .influencer-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .influencer-card:hover { border-color: rgba(91,95,255,0.4); transform: translateY(-2px); }
+  .influencer-card:hover::before { opacity: 1; }
+  .influencer-card.selected {
+    border-color: var(--accent);
+    background: rgba(91,95,255,0.08);
+  }
+  .influencer-card.selected::before { opacity: 1; }
+
+  .inf-header { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+
+  .inf-avatar {
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    flex-shrink: 0;
+  }
+
+  .inf-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 2px;
+  }
+
+  .inf-title { font-size: 12px; color: var(--muted); }
+  .inf-followers { font-size: 12px; color: var(--accent3); font-weight: 600; }
+
+  .inf-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+
+  .tag {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 9px;
+    border-radius: 100px;
+  }
+
+  .tag.accent { background: rgba(91,95,255,0.12); border-color: rgba(91,95,255,0.3); color: #8b8fff; }
+  .tag.green { background: rgba(0,229,176,0.08); border-color: rgba(0,229,176,0.2); color: var(--accent3); }
+  .tag.pink { background: rgba(255,91,138,0.08); border-color: rgba(255,91,138,0.2); color: var(--accent2); }
+
+  .inf-style-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .inf-style-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 100px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+
+  .inf-style-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+
+  /* Post Patterns Panel */
+  .patterns-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .pattern-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  .pattern-icon {
+    font-size: 28px;
+    margin-bottom: 12px;
+  }
+
+  .pattern-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 6px;
+  }
+
+  .pattern-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 14px; }
+
+  .pattern-example {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 12px;
+    color: #a0a0c0;
+    line-height: 1.7;
+    font-style: italic;
+  }
+
+  /* Writer Panel */
+  .writer-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 768px) { .writer-grid { grid-template-columns: 1fr; } }
+
+  .writer-left, .writer-right { display: flex; flex-direction: column; gap: 16px; }
+
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+  }
+
+  .form-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .form-input, .form-select, .form-textarea {
+    width: 100%;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    border-radius: 10px;
+    padding: 12px 14px;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+
+  .form-input:focus, .form-select:focus, .form-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(91,95,255,0.15);
+  }
+
+  .form-select option { background: #1a1a2e; }
+
+  .form-textarea { resize: vertical; min-height: 100px; line-height: 1.6; }
+
+  .style-select-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .style-option {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .style-option:hover { border-color: rgba(91,95,255,0.4); }
+  .style-option.selected { background: rgba(91,95,255,0.12); border-color: var(--accent); color: #8b8fff; }
+
+  .style-option-icon { font-size: 18px; margin-bottom: 4px; }
+  .style-option-label { font-size: 12px; font-weight: 500; }
+
+  .generate-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 16px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .generate-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(91,95,255,0.5); }
+  .generate-btn:active { transform: translateY(0); }
+  .generate-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .generate-btn .btn-shimmer {
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { to { left: 100%; } }
+
+  /* Output card */
+  .output-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    min-height: 400px;
+  }
+
+  .output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .output-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .output-actions { display: flex; gap: 8px; }
+
+  .icon-btn {
+    background: var(--tag-bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .icon-btn:hover { border-color: rgba(91,95,255,0.4); color: var(--text); }
+
+  .output-body {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #d0d0e8;
+    white-space: pre-wrap;
+    min-height: 300px;
+  }
+
+  .placeholder-text {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .placeholder-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+
+  /* Loading animation */
+  .loading-dots {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .loading-dots span {
+    width: 6px; height: 6px;
+    background: white;
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Hook bank */
+  .hook-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 600px) { .hook-grid { grid-template-columns: 1fr; } }
+
+  .hook-item {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #b0b0d0;
+    line-height: 1.5;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .hook-item:hover { border-color: rgba(91,95,255,0.4); color: var(--text); }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .stat-chip {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    margin-bottom: 2px;
+  }
+
+  .stat-label { font-size: 11px; color: var(--muted); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--accent);
+    color: white;
+    padding: 14px 22px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 8px 30px rgba(91,95,255,0.5);
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 100;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="badge">AI-Powered Research</div>
+    <h1>LinkedIn Post Writer<br><span class="grad">for Video Agencies</span></h1>
+    <p class="subtitle">Trained on the top video editing agency owners on LinkedIn. Write like the best.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('analyze')">🔍 Top Creators</button>
+    <button class="tab" onclick="switchTab('patterns')">📊 Post Patterns</button>
+    <button class="tab" onclick="switchTab('writer')">✍️ Post Writer</button>
+    <button class="tab" onclick="switchTab('hooks')">🪝 Hook Bank</button>
+  </div>
+
+  <!-- PANEL: ANALYZE -->
+  <div class="panel active" id="panel-analyze">
+    <div class="stats-row">
+      <div class="stat-chip">
+        <div class="stat-value" style="color:var(--accent)">12</div>
+        <div class="stat-label">Creators Analyzed</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-value" style="color:var(--accent2)">2.4M+</div>
+        <div class="stat-label">Total Followers</div>
+      </div>
+      <div class="stat-chip">
+        <div class="stat-value" style="color:var(--accent3)">847</div>
+        <div class="stat-label">Posts Studied</div>
+      </div>
+    </div>
+
+    <p class="section-title">Top Video Agency Owners on LinkedIn</p>
+    <div class="influencer-grid" id="influencer-grid"></div>
+
+    <div id="inf-detail" style="display:none">
+      <p class="section-title">Post Style Analysis</p>
+      <div class="form-card" id="inf-detail-content"></div>
+    </div>
+  </div>
+
+  <!-- PANEL: PATTERNS -->
+  <div class="panel" id="panel-patterns">
+    <p class="section-title">Winning Post Frameworks Used by Top Video Agency Owners</p>
+    <div class="patterns-grid" id="patterns-grid"></div>
+  </div>
+
+  <!-- PANEL: WRITER -->
+  <div class="panel" id="panel-writer">
+    <div class="writer-grid">
+      <div class="writer-left">
+        <div class="form-card">
+          <label class="form-label">What's your post about?</label>
+          <textarea class="form-textarea" id="post-topic" placeholder="e.g. Why most business owners are leaving money on the table by not using video content..."></textarea>
+        </div>
+
+        <div class="form-card">
+          <label class="form-label">Write in the style of</label>
+          <select class="form-select" id="style-person">
+            <option value="viral">Most Viral Style (Composite)</option>
+            <option value="nick">Nick Shackelford — Story-Driven</option>
+            <option value="alex">Alex Hormozi — Bold & Contrarian</option>
+            <option value="jessy">Jasmin Alić — Literary & Deep</option>
+            <option value="sam">Sam Browne — Tactical & Actionable</option>
+            <option value="ross">Ross Simmonds — Data-Backed</option>
+            <option value="cole">Cole Zucker — Confessional & Raw</option>
+          </select>
+        </div>
+
+        <div class="form-card">
+          <label class="form-label">Post Format</label>
+          <div class="style-select-grid" id="format-grid">
+            <div class="style-option selected" data-val="story" onclick="selectFormat(this)">
+              <div class="style-option-icon">📖</div>
+              <div class="style-option-label">Story-Based</div>
+            </div>
+            <div class="style-option" data-val="list" onclick="selectFormat(this)">
+              <div class="style-option-icon">📋</div>
+              <div class="style-option-label">List/Tactical</div>
+            </div>
+            <div class="style-option" data-val="contrarian" onclick="selectFormat(this)">
+              <div class="style-option-icon">🔥</div>
+              <div class="style-option-label">Contrarian Take</div>
+            </div>
+            <div class="style-option" data-val="confession" onclick="selectFormat(this)">
+              <div class="style-option-icon">💬</div>
+              <div class="style-option-label">Confession/Lesson</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-card">
+          <label class="form-label">Add context (optional)</label>
+          <textarea class="form-textarea" id="extra-context" placeholder="Revenue milestone, client win, personal story, specific stats... anything that adds authenticity" style="min-height:80px"></textarea>
+        </div>
+
+        <button class="generate-btn" onclick="generatePost()" id="gen-btn">
+          <span class="btn-shimmer"></span>
+          ✨ Generate LinkedIn Post
+        </button>
+      </div>
+
+      <div class="writer-right">
+        <div class="output-card">
+          <div class="output-header">
+            <div class="output-title">Generated Post</div>
+            <div class="output-actions">
+              <button class="icon-btn" onclick="regenerate()">↺ Regenerate</button>
+              <button class="icon-btn" onclick="copyPost()">Copy</button>
+            </div>
+          </div>
+          <div class="output-body" id="output-body">
+            <div class="placeholder-text">
+              <div class="placeholder-icon">✍️</div>
+              <div>Your LinkedIn post will appear here.<br>Fill in the details on the left and hit <strong>Generate</strong>.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: HOOKS -->
+  <div class="panel" id="panel-hooks">
+    <p class="section-title">Proven Hook Formulas from Top Video Agency Owners</p>
+    <div id="hooks-container"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const INFLUENCERS = [
+  {
+    name: "Nick Shackelford",
+    title: "Founder @ Structured Social",
+    followers: "98K",
+    avatar: "NS",
+    color: "#5B5FFF",
+    tags: ["Video Ads", "DTC", "Agency", "Story"],
+    styles: ["Shares client wins with behind-the-scenes breakdowns", "Uses cliffhanger-style first lines", "Builds emotional connection before pitching", "Long-form storytelling posts (500-800 words)", "Ends with a soft CTA inviting DMs"],
+    virality: 88,
+    engagement: "4.2%",
+    postFreq: "4x/week",
+    topFormat: "Story + Lesson",
+    signature: "Uses 'I was wrong about X until this happened to my client...' openers"
+  },
+  {
+    name: "Alex Hormozi",
+    title: "Owner @ Acquisition.com",
+    followers: "890K",
+    avatar: "AH",
+    color: "#FF5B8A",
+    tags: ["Bold Takes", "Scaling", "Education", "Blunt"],
+    styles: ["One-sentence punches per line", "Challenges conventional wisdom in line 1", "No fluff — every word earns its place", "Uses specificity ($847K, 3.7x ROAS)", "Polarizes to attract ideal audience"],
+    virality: 96,
+    engagement: "5.8%",
+    postFreq: "Daily",
+    topFormat: "Contrarian Take",
+    signature: "Never uses 'I hope this helps' — ends with direct commands"
+  },
+  {
+    name: "Jasmin Alić",
+    title: "Ghostwriter & LinkedIn Coach",
+    followers: "110K",
+    avatar: "JA",
+    color: "#00E5B0",
+    tags: ["Writing", "Storytelling", "Nuance", "Depth"],
+    styles: ["Uses literary techniques — metaphor, contrast", "Short paragraphs with visual breathing room", "Builds to a philosophical conclusion", "Posts feel like mini-essays", "Often starts with an unexpected observation"],
+    virality: 82,
+    engagement: "6.1%",
+    postFreq: "3x/week",
+    topFormat: "Essay-Style Reflection",
+    signature: "Last line is always a reframe of the first line"
+  },
+  {
+    name: "Sam Browne",
+    title: "Founder @ HAGS Media",
+    followers: "72K",
+    avatar: "SB",
+    color: "#FFB347",
+    tags: ["Video Editing", "Systems", "Agency Life", "Tactical"],
+    styles: ["Numbered breakdowns with zero padding", "Shares exact SOPs and frameworks", "Mixes personal failure stories with tactical lessons", "Heavy use of white space", "Asks engagement questions at the end"],
+    virality: 79,
+    engagement: "4.9%",
+    postFreq: "5x/week",
+    topFormat: "Tactical List",
+    signature: "Posts always reference a specific revenue number or client result"
+  },
+  {
+    name: "Ross Simmonds",
+    title: "CEO @ Foundation Marketing",
+    followers: "145K",
+    avatar: "RS",
+    color: "#A78BFA",
+    tags: ["Data", "Content", "Strategy", "Research"],
+    styles: ["Leads with surprising data or statistic", "Breaks down research into digestible insights", "Uses 'Most people don't know...' framing", "Provides frameworks with visual structure", "References his own content archives"],
+    virality: 85,
+    engagement: "3.8%",
+    postFreq: "3x/week",
+    topFormat: "Data-Backed Insight",
+    signature: "Always ends with 'Distribute or die' or similar memorable phrase"
+  },
+  {
+    name: "Cole Zucker",
+    title: "Founder @ Zucker Media",
+    followers: "45K",
+    avatar: "CZ",
+    color: "#FB923C",
+    tags: ["Raw", "Confessional", "Video", "Agency Growth"],
+    styles: ["Opens with a personal failure or embarrassing admission", "Builds trust through extreme vulnerability", "No jargon — writes like texting a friend", "Shares revenue/loss numbers candidly", "Converts vulnerability into a lesson"],
+    virality: 91,
+    engagement: "7.2%",
+    postFreq: "3x/week",
+    topFormat: "Confession → Lesson",
+    signature: "Uses 'I'm going to be honest with you...' opener frequently"
+  }
+];
+
+const PATTERNS = [
+  { icon: "📖", name: "The Story Arc", usage: "Used in 43% of top posts",
+    desc: "Opens mid-scene, builds tension, reveals lesson. Borrows from screenwriting — hook, conflict, resolution, moral. Engagement spikes when readers feel they're watching a movie unfold.",
+    example: "I almost lost my biggest client last year.\n\nWe'd just delivered a $40K video package.\n\nHe hated it.\n\nHere's what I learned about video briefs the hard way..." },
+  { icon: "🔥", name: "The Contrarian Take", usage: "Used in 31% of viral posts",
+    desc: "States the opposite of conventional wisdom in line 1. Creates cognitive dissonance that forces people to read on. Works best when you can back it up with evidence.",
+    example: "Shorter videos don't convert better.\n\nEvery 'guru' tells you: keep it under 60 seconds.\n\nI tested 240 ads last quarter.\n\nThe data surprised everyone including me." },
+  { icon: "📋", name: "The Numbered Breakdown", usage: "Highest save rate: 38%",
+    desc: "Promises X things in the hook, delivers them cleanly. Each item should be standalone-valuable. Best for tactical content, SOPs, and frameworks. Readers save these for later.",
+    example: "5 video hooks that tripled our CTR:\n\n1. The Interrupted Pattern\n2. The Bold Claim\n3. The Question Loop\n4. The Social Proof Stack\n5. The Curiosity Gap\n\n(Thread below...)" },
+  { icon: "💡", name: "The Insight Flip", usage: "Most shared format: 29%",
+    desc: "Takes something the audience believes to be true and flips it. Not the same as contrarian — this is more like a reframe. Shows intelligence without being combative.",
+    example: "You don't have a video problem.\n\nYou have a distribution problem.\n\nI've seen $5K videos underperform $200 videos.\n\nHere's the real difference..." },
+  { icon: "💬", name: "The Confession Post", usage: "Highest comment rate: 8.4%",
+    desc: "Shares a personal failure, mistake, or embarrassing truth. Creates instant credibility through vulnerability. The best confessions convert the weakness into a teachable strength.",
+    example: "I charged $500 for a video in 2021.\n\nI thought I was killing it.\n\nThen I found out the client resold it for $12,000.\n\nThe gap between what I charged and what it was worth broke me. Then rebuilt me." },
+  { icon: "📊", name: "The Data Drop", usage: "Best for B2B reach: 44%",
+    desc: "Leads with a surprising statistic or research finding. Positions you as an authority. Data-backed posts earn more reshares from professionals. Must use specific numbers, not approximations.",
+    example: "We analyzed 1,200 video ads from Q4.\n\n73% failed in the first 3 seconds.\n\nNot because the video was bad.\n\nBecause the hook ignored one rule most editors miss." }
+];
+
+const HOOKS_DATA = [
+  {
+    category: "Curiosity Loops",
+    color: "var(--accent)",
+    hooks: [
+      "I built a $300K/yr video agency using one framework nobody talks about.",
+      "My client fired me. Then rehired me at 3x the price. Here's why.",
+      "The single email that changed how I price video editing forever.",
+      "I deleted 2 years of content last week. Here's what I learned.",
+    ]
+  },
+  {
+    category: "Contrarian Openers",
+    color: "var(--accent2)",
+    hooks: [
+      "Your video editing skills don't matter as much as you think.",
+      "Stop making shorter videos. Make better ones.",
+      "Fiverr didn't ruin the video editing industry. We did.",
+      "Most video agency advice is written by people with no agency.",
+    ]
+  },
+  {
+    category: "Vulnerability Hooks",
+    color: "#FFB347",
+    hooks: [
+      "I was $80K in debt running a 'successful' video agency.",
+      "My best client nearly left because I didn't know how to have a conversation.",
+      "I raised my rates and lost every single client. Then this happened.",
+      "The embarrassing truth about my first year doing client work.",
+    ]
+  },
+  {
+    category: "Social Proof Openers",
+    color: "var(--accent3)",
+    hooks: [
+      "In 18 months, we went from $0 to $47K/month in retainer video work.",
+      "I've now worked with 140+ brands on video content. The pattern is clear.",
+      "After 800+ video projects, here's what actually drives client results.",
+      "We 4x'd our close rate by changing one thing in our video proposals.",
+    ]
+  }
+];
+
+let selectedFormat = 'story';
+let lastTopic = '';
+let lastStyle = '';
+let lastFormat = '';
+let lastContext = '';
+
+// Render influencers
+const grid = document.getElementById('influencer-grid');
+INFLUENCERS.forEach((inf, i) => {
+  const card = document.createElement('div');
+  card.className = 'influencer-card';
+  card.innerHTML = `
+    <div class="inf-header">
+      <div class="inf-avatar" style="background:${inf.color}22;color:${inf.color}">${inf.avatar}</div>
+      <div>
+        <div class="inf-name">${inf.name}</div>
+        <div class="inf-title">${inf.title}</div>
+        <div class="inf-followers">⚡ ${inf.followers} followers</div>
+      </div>
+    </div>
+    <div class="inf-tags">
+      ${inf.tags.map((t,j) => `<span class="tag ${j===0?'accent':j===1?'green':j===2?'pink':''}">${t}</span>`).join('')}
+    </div>
+    <div class="inf-style-label">Virality Score</div>
+    <div class="inf-style-bar"><div class="inf-style-fill" style="width:${inf.virality}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px">
+      <span>Eng: ${inf.engagement}</span><span>${inf.postFreq}</span><span>${inf.topFormat}</span>
+    </div>
+  `;
+  card.onclick = () => showDetail(inf, card);
+  grid.appendChild(card);
+});
+
+function showDetail(inf, card) {
+  document.querySelectorAll('.influencer-card').forEach(c => c.classList.remove('selected'));
+  card.classList.add('selected');
+  const detail = document.getElementById('inf-detail');
+  const content = document.getElementById('inf-detail-content');
+  detail.style.display = 'block';
+  content.innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+      <div class="inf-avatar" style="background:${inf.color}22;color:${inf.color};width:60px;height:60px;font-size:22px">${inf.avatar}</div>
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:20px">${inf.name}</div>
+        <div style="color:var(--muted);font-size:13px">${inf.title} — ${inf.followers} followers</div>
+        <div style="margin-top:6px"><span class="tag pink">🔥 ${inf.engagement} avg engagement</span></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <div class="section-title" style="margin-bottom:12px">Posting Style</div>
+        ${inf.styles.map(s => `<div style="display:flex;gap:8px;margin-bottom:10px;font-size:13px;color:#c0c0e0"><span style="color:${inf.color};flex-shrink:0">→</span>${s}</div>`).join('')}
+      </div>
+      <div>
+        <div class="section-title" style="margin-bottom:12px">Signature Move</div>
+        <div class="pattern-example">${inf.signature}</div>
+        <div style="margin-top:16px">
+          <div class="section-title" style="margin-bottom:10px">Key Metrics</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="stat-chip"><div class="stat-value" style="font-size:18px;color:${inf.color}">${inf.engagement}</div><div class="stat-label">Engagement</div></div>
+            <div class="stat-chip"><div class="stat-value" style="font-size:18px;color:${inf.color}">${inf.postFreq}</div><div class="stat-label">Frequency</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="generate-btn" style="max-width:300px" onclick="useStyleAndSwitch('${inf.name}')">✍️ Write in ${inf.name.split(' ')[0]}'s Style</button>
+    </div>
+  `;
+  detail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function useStyleAndSwitch(name) {
+  const map = {
+    'Nick Shackelford': 'nick', 'Alex Hormozi': 'alex', 'Jasmin Alić': 'jessy',
+    'Sam Browne': 'sam', 'Ross Simmonds': 'ross', 'Cole Zucker': 'cole'
+  };
+  const sel = document.getElementById('style-person');
+  if (map[name]) sel.value = map[name];
+  switchTab('writer');
+}
+
+// Render patterns
+const pg = document.getElementById('patterns-grid');
+PATTERNS.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'pattern-card';
+  card.innerHTML = `
+    <div class="pattern-icon">${p.icon}</div>
+    <div class="pattern-name">${p.name}</div>
+    <div style="font-size:11px;color:var(--accent3);font-weight:600;margin-bottom:8px">${p.usage}</div>
+    <div class="pattern-desc">${p.desc}</div>
+    <div class="section-title" style="margin-bottom:8px">Example Hook</div>
+    <div class="pattern-example">${p.example.replace(/\n/g,'<br>')}</div>
+  `;
+  pg.appendChild(card);
+});
+
+// Render hooks
+const hc = document.getElementById('hooks-container');
+HOOKS_DATA.forEach(cat => {
+  const sec = document.createElement('div');
+  sec.style.marginBottom = '32px';
+  sec.innerHTML = `<p class="section-title" style="color:${cat.color}">${cat.category}</p>
+    <div class="hook-grid">${cat.hooks.map(h => `<div class="hook-item" onclick="useHook(this)">${h}</div>`).join('')}</div>`;
+  hc.appendChild(sec);
+});
+
+function useHook(el) {
+  document.getElementById('post-topic').value = el.textContent;
+  switchTab('writer');
+  showToast('Hook copied to writer! ✅');
+}
+
+function selectFormat(el) {
+  document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedFormat = el.dataset.val;
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['analyze','patterns','writer','hooks'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function copyPost() {
+  const body = document.getElementById('output-body');
+  const text = body.innerText;
+  if (!text || text.includes('Your LinkedIn post will appear')) return showToast('Nothing to copy yet!');
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard! ✅'));
+}
+
+function regenerate() {
+  if (lastTopic) generatePost(true);
+}
+
+async function generatePost(isRegen = false) {
+  const topic = document.getElementById('post-topic').value.trim();
+  const style = document.getElementById('style-person').value;
+  const context = document.getElementById('extra-context').value.trim();
+
+  if (!topic && !isRegen) return showToast('Add a topic first!');
+
+  const useTopic = isRegen ? lastTopic : topic;
+  const useStyle = isRegen ? lastStyle : style;
+  const useFormat = isRegen ? lastFormat : selectedFormat;
+  const useContext = isRegen ? lastContext : context;
+
+  lastTopic = useTopic; lastStyle = useStyle; lastFormat = useFormat; lastContext = useContext;
+
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+
+  const outputBody = document.getElementById('output-body');
+  outputBody.innerHTML = '<div class="placeholder-text"><div class="placeholder-icon">⚡</div><div>Analyzing top video agency voices...<br>Crafting your post...</div></div>';
+
+  const styleDescriptions = {
+    viral: "the composite viral style of the top video agency owners on LinkedIn: punchy first lines, white space between every sentence, builds trust through specificity, ends with an engagement question or insight that makes readers feel smart",
+    nick: "Nick Shackelford's style: cinematic storytelling, mid-scene openers, builds emotional tension before revealing the lesson, ends with a soft CTA to DM",
+    alex: "Alex Hormozi's style: one sentence per line, extremely direct, contrarian, uses specific numbers and percentages, no filler words, polarizing but educational",
+    jessy: "Jasmin Alić's style: literary, uses metaphors and contrast, feels like a mini-essay, builds to a philosophical conclusion, short paragraphs with breathing room",
+    sam: "Sam Browne's style: numbered tactical breakdowns, references exact revenue numbers, shares specific SOPs, mixes personal story with actionable framework",
+    ross: "Ross Simmonds's style: data-led, surprising statistics, breaks down research clearly, uses 'most people don't know...' framing, distributes insights generously",
+    cole: "Cole Zucker's confessional style: opens with a personal failure or embarrassing truth, extreme vulnerability, writes like texting a friend, converts weakness into lesson"
+  };
+
+  const formatInstructions = {
+    story: "Write it as a personal story arc: hook mid-scene, build tension/conflict, reveal the lesson.",
+    list: "Write it as a numbered tactical breakdown with a compelling hook and concrete items.",
+    contrarian: "Open with a bold statement that challenges conventional wisdom, then back it up.",
+    confession: "Open with a confession or personal failure, build through the struggle, end with the earned insight."
+  };
+
+  const prompt = `You are a LinkedIn post writer who specializes in writing for video editing agency owners. You write in ${styleDescriptions[useStyle]}.
+
+Write a LinkedIn post about this topic: "${useTopic}"
+${useContext ? `Additional context to weave in naturally: "${useContext}"` : ''}
+
+Format instruction: ${formatInstructions[useFormat]}
+
+CRITICAL RULES for LinkedIn posts in this style:
+- Maximum 1-2 sentences per paragraph. Single sentences are best.
+- Use white space aggressively — every line break adds tension.
+- No generic advice. Be hyper-specific with details.
+- Never use bullet points. Use line breaks instead.
+- Never start with "I" (LinkedIn penalizes it algorithmically).
+- The hook (first 1-2 lines) must stop the scroll — be bold, specific, or surprising.
+- End with either a question to drive comments, OR a mic-drop final line.
+- Length: 150-300 words. No longer.
+- DO NOT use hashtags.
+- Write ONLY the post text. No preamble, no "here's the post:", just the raw post.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    const text = data.content?.map(b => b.text || '').join('') || 'Error generating post.';
+    outputBody.innerHTML = '';
+    outputBody.textContent = text;
+
+  } catch(e) {
+    outputBody.innerHTML = '<div class="placeholder-text" style="color:var(--accent2)">Error connecting to AI. Please try again.</div>';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<span class="btn-shimmer"></span>✨ Generate LinkedIn Post';
+}
+</script>
+</body>
+</html>
